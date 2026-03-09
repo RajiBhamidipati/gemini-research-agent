@@ -102,6 +102,37 @@ if st.session_state.synthesis_text:
         st.divider()
     
     st.markdown(st.session_state.synthesis_text)
-    st.download_button("📥 Download Report", st.session_state.synthesis_text, "research_report.md", "text/markdown")
+    from docx import Document
+    from docx.shared import Pt
+    import io
+
+    def generate_docx(text):
+        doc = Document()
+        doc.add_heading("Research Report", 0)
+        for line in text.split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            elif line.startswith("## "):
+                doc.add_heading(line[3:], level=1)
+            elif line.startswith("### "):
+                doc.add_heading(line[4:], level=2)
+            elif line.startswith("* ") or line.startswith("- "):
+                doc.add_paragraph(line[2:], style="List Bullet")
+            elif line[0].isdigit() and ". " in line[:4]:
+                doc.add_paragraph(line, style="List Number")
+            else:
+                p = doc.add_paragraph()
+                parts = line.split("**")
+                for idx, part in enumerate(parts):
+                    run = p.add_run(part)
+                    run.bold = (idx % 2 == 1)
+                    run.font.size = Pt(11)
+        buf = io.BytesIO()
+        doc.save(buf)
+        return buf.getvalue()
+
+    docx_bytes = generate_docx(st.session_state.synthesis_text)
+    st.download_button("📥 Download Report (.docx)", docx_bytes, "research_report.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 st.divider(); st.caption("[Gemini Interactions API](https://ai.google.dev/gemini-api/docs/interactions)")
